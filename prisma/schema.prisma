@@ -1,0 +1,222 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  password      String
+  name          String
+  phone         String?
+  role          UserRole  @default(CITIZEN)
+  avatar        String?
+  isAmbassador  Boolean   @default(false)
+  neighborhood  String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  reports       Report[]
+  emotionalLogs EmotionalLog[]
+  routes        Route[]
+  initiatives   Initiative[]
+  comments      Comment[]
+
+  @@map("users")  // Esto mapea el modelo 'Report' a la tabla 'reports'
+}
+
+model Report {
+  id          String      @id @default(cuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  latitude    Float
+  longitude   Float
+  address     String?
+  type        ReportType
+  severity    Int         @default(1) // 1-5 scale
+  description String
+  isAnonymous Boolean     @default(false)
+  status      ReportStatus @default(PENDING)
+  images      String[] 
+  danger_level  Int? 
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  comments    Comment[]
+
+  @@map("reports")  // Esto mapea el modelo 'Report' a la tabla 'reports'
+}
+
+model EmotionalLog {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  latitude    Float
+  longitude   Float
+  emotion     Emotion
+  intensity   Int       @default(3) // 1-5 scale
+  note        String?
+  triggers    String[]
+  createdAt   DateTime  @default(now()) 
+
+  @@map("emotional_logs")  // Esto mapea el modelo 'Report' a la tabla 'reports'
+}
+
+model Route {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  description   String?
+  startLat      Float
+  startLng      Float
+  endLat        Float
+  endLng        Float
+  waypoints     Json?     // Array of {lat, lng}
+  safetyScore   Float     @default(0)
+  emotionalScore Float    @default(0)
+  distance      Float?
+  duration      Int?      // in minutes
+  isPublic      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Initiative {
+  id          String          @id @default(cuid())
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  description String
+  category    InitiativeCategory
+  latitude    Float?
+  longitude   Float?
+  address     String?
+  startDate   DateTime?
+  endDate     DateTime?
+  status      InitiativeStatus @default(PROPOSED)
+  participants Int            @default(0)
+  maxParticipants Int?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  comments    Comment[]
+
+  @@map("initiatives")
+}
+
+model SafeZone {
+  id          String    @id @default(cuid())
+  name        String
+  description String?
+  latitude    Float
+  longitude   Float
+  radius      Float     @default(100) // in meters
+  type        ZoneType
+  schedule    Json?     // Operating hours
+  contact     String?
+  isVerified  Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Comment {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content       String
+  reportId      String?
+  report        Report?     @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  initiativeId  String?
+  initiative    Initiative? @relation(fields: [initiativeId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+}
+
+model DigitalResource {
+  id          String    @id @default(cuid())
+  title       String
+  description String
+  category    ResourceCategory
+  url         String?
+  content     String?
+  author      String?
+  views       Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+enum UserRole {
+  CITIZEN
+  AMBASSADOR
+  MODERATOR
+  ADMIN
+}
+
+enum ReportType {
+  THEFT
+  ASSAULT
+  HARASSMENT
+  LIGHTING
+  INFRASTRUCTURE
+  SUSPICIOUS
+  ACCIDENT
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  VERIFIED
+  RESOLVED
+  DISMISSED
+}
+
+enum Emotion {
+  HAPPY
+  CALM
+  NEUTRAL
+  ANXIOUS
+  STRESSED
+  SCARED
+  SAD
+  ANGRY
+}
+
+enum InitiativeCategory {
+  MENTAL_HEALTH
+  COMMUNITY_WATCH
+  DIGITAL_LITERACY
+  ENVIRONMENTAL
+  CULTURAL
+  SPORTS
+  EDUCATIONAL
+  OTHER
+}
+
+enum InitiativeStatus {
+  PROPOSED
+  APPROVED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum ZoneType {
+  POLICE_STATION
+  HOSPITAL
+  UNIVERSITY
+  SAFE_BUSINESS
+  COMMUNITY_CENTER
+  OTHER
+}
+
+enum ResourceCategory {
+  DIGITAL_SECURITY
+  MENTAL_HEALTH
+  CIVIC_RIGHTS
+  EMERGENCY
+  EDUCATION
+}
